@@ -89,6 +89,9 @@ fn main() {
                 ventana.inner_size(1180.0, 720.0).always_on_top(true)
             };
             let w = ventana.build()?;
+            if cfg.ajustes.monitor > 0 {
+                ui::mover_a_monitor(&w, cfg.ajustes.monitor as i64);
+            }
             let _ = w.set_focus();
 
             std::thread::spawn(datos::hilo);
@@ -124,7 +127,7 @@ const PREGUNTAS_FINALES: &[&str] = &[
 fn saludo_completo() -> Vec<String> {
     use chrono::Timelike;
     let h = chrono::Local::now().hour();
-    let trato = config::get().trato();
+    let trato = config::personales().trato();
     let saludo = match h {
         5..=11 => format!("Buenos días, {trato}."),
         12..=19 => format!("Buenas tardes, {trato}."),
@@ -198,6 +201,14 @@ fn hilo_jarvis(puerto: u16) {
     let mut ultimo_nivel = Instant::now();
 
     loop {
+        // Recordatorios vencidos: se anuncian entre escuchas
+        for aviso in acciones::agenda::recordatorios_pendientes() {
+            log(&format!("RECORDATORIO: {aviso}"));
+            ui::estado("saludando");
+            ui::log("jarvis", &aviso);
+            voz::decir(&aviso);
+        }
+
         ui::estado("escuchando");
         oido::vaciar(); // fuera lo que se oyo mientras Jarvis hablaba
         let nivel = |v: f32| {

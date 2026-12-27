@@ -21,7 +21,8 @@ const FRASES: &[&str] = &[
 ];
 
 pub const DESPEDIDAS: &[&str] = &[
-    "adios", "adiós", "apagate", "apágate", "hasta luego", "chau", "apaga te",
+    "adios", "adiós", "apagate", "apágate", "hasta luego", "chau", "apaga te", "cierrate",
+    "ciérrate", "cierra te", "cierra jarvis", "apaga jarvis",
 ];
 
 const PARECIDO_MINIMO: f64 = 0.72;

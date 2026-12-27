@@ -1,7 +1,8 @@
 //! Datos de quien usa Jarvis y ajustes del programa.
 //!
-//! Nombre, ciudad y pais se leen de "PEGA AQUI TUS CLAVES/3 - TUS DATOS.txt"
-//! (igual que la version en Python). El resto va en datos/ajustes.json.
+//! Nombre, ciudad y pais estan en "PEGA AQUI TUS CLAVES/3 - TUS DATOS.txt"
+//! (igual que la version en Python) y se leen en cada pedido, asi Jarvis puede
+//! cambiarlos al vuelo. Los ajustes van en datos/ajustes.json.
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -24,6 +25,8 @@ pub struct Ajustes {
     pub interrupcion: bool,
     /// Parte del nombre del microfono a usar ("" = el predeterminado de Windows).
     pub microfono: String,
+    /// Pantalla en la que se abre, contando de izquierda a derecha (0 = la principal).
+    pub monitor: u32,
 }
 
 impl Default for Ajustes {
@@ -36,14 +39,12 @@ impl Default for Ajustes {
             pantalla_completa: true,
             interrupcion: true,
             microfono: "Wave:3".into(),
+            monitor: 0,
         }
     }
 }
 
 pub struct Config {
-    pub nombre: String,
-    pub ciudad: String,
-    pub pais: String,
     pub ajustes: Ajustes,
 }
 
@@ -88,56 +89,98 @@ pub fn log(msg: &str) {
     }
 }
 
+fn ruta_ajustes() -> PathBuf {
+    datos().join("ajustes.json")
+}
+
 fn cargar() -> Config {
-    let mut nombre = String::new();
-    let mut ciudad = String::new();
-    let mut pais = String::new();
-
-    let carpeta = base().join("PEGA AQUI TUS CLAVES");
-    if let Ok(entradas) = std::fs::read_dir(&carpeta) {
-        for e in entradas.flatten() {
-            let p = e.path();
-            if p.extension().and_then(|x| x.to_str()) != Some("txt") {
-                continue;
-            }
-            let texto = std::fs::read_to_string(&p).unwrap_or_default();
-            for linea in texto.trim_start_matches('\u{feff}').lines() {
-                let Some((k, v)) = linea.split_once('=') else { continue };
-                let v = v.trim().trim_matches(|c| c == '"' || c == '\'').to_string();
-                if v.is_empty() {
-                    continue;
-                }
-                match k.trim() {
-                    "NOMBRE" => nombre = v,
-                    "CIUDAD" => ciudad = v,
-                    "PAIS" => pais = v,
-                    _ => {}
-                }
-            }
-        }
-    }
-
-    let ruta = datos().join("ajustes.json");
-    let ajustes: Ajustes = std::fs::read_to_string(&ruta)
+    let ajustes: Ajustes = std::fs::read_to_string(ruta_ajustes())
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
     // Se reescribe para que aparezcan los ajustes nuevos con su valor por defecto.
-    let _ = std::fs::write(&ruta, serde_json::to_string_pretty(&ajustes).unwrap_or_default());
-
-    Config {
-        nombre,
-        ciudad: if ciudad.is_empty() { "Madrid".into() } else { ciudad },
-        pais: if pais.is_empty() { "España".into() } else { pais },
-        ajustes,
-    }
+    let _ = std::fs::write(ruta_ajustes(), serde_json::to_string_pretty(&ajustes).unwrap_or_default());
+    Config { ajustes }
 }
 
-impl Config {
+/// Cambia un ajuste en el archivo (se aplica al volver a abrir Jarvis, salvo
+/// los que se aplican al momento desde quien lo llama).
+pub fn guardar_ajuste(clave: &str, valor: serde_json::Value) -> Result<(), String> {
+    let mut v: serde_json::Value = std::fs::read_to_string(ruta_ajustes())
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_else(|| serde_json::to_value(Ajustes::default()).unwrap());
+    if v.get(clave).is_none() {
+        return Err(format!("no existe el ajuste '{clave}'"));
+    }
+    v[clave] = valor;
+    // comprobar que sigue siendo valido antes de guardarlo
+    serde_json::from_value::<Ajustes>(v.clone()).map_err(|e| e.to_string())?;
+    std::fs::write(ruta_ajustes(), serde_json::to_string_pretty(&v).unwrap()).map_err(|e| e.to_string())
+}
+
+// ---------------- datos personales ----------------
+
+pub struct Personales {
+    pub nombre: String,
+    pub ciudad: String,
+    pub pais: String,
+}
+
+impl Personales {
     pub fn lugar(&self) -> String {
         format!("{},{}", self.ciudad, self.pais)
     }
     pub fn trato(&self) -> String {
         format!("señor {}", self.nombre).trim().to_string()
     }
+    /// La ciudad sin provincia: "Pedrera,Sevilla" -> "Pedrera".
+    pub fn ciudad_corta(&self) -> String {
+        self.ciudad.split(',').next().unwrap_or("").trim().to_string()
+    }
+}
+
+fn ruta_personales() -> PathBuf {
+    base().join("PEGA AQUI TUS CLAVES").join("3 - TUS DATOS.txt")
+}
+
+pub fn personales() -> Personales {
+    let mut p = Personales { nombre: String::new(), ciudad: String::new(), pais: String::new() };
+    let texto = std::fs::read_to_string(ruta_personales()).unwrap_or_default();
+    for linea in texto.trim_start_matches('\u{feff}').lines() {
+        let Some((k, v)) = linea.split_once('=') else { continue };
+        let v = v.trim().trim_matches(|c| c == '"' || c == '\'').to_string();
+        match k.trim() {
+            "NOMBRE" => p.nombre = v,
+            "CIUDAD" => p.ciudad = v,
+            "PAIS" => p.pais = v,
+            _ => {}
+        }
+    }
+    if p.ciudad.is_empty() {
+        p.ciudad = "Madrid".into();
+    }
+    if p.pais.is_empty() {
+        p.pais = "España".into();
+    }
+    p
+}
+
+/// campo: "nombre", "ciudad" o "pais".
+pub fn cambiar_personal(campo: &str, valor: &str) -> Result<(), String> {
+    let clave = match campo {
+        "nombre" => "NOMBRE",
+        "ciudad" => "CIUDAD",
+        "pais" | "país" => "PAIS",
+        otro => return Err(format!("no conozco el dato '{otro}'")),
+    };
+    let p = personales();
+    let (mut n, mut c, mut pa) = (p.nombre, p.ciudad, p.pais);
+    match clave {
+        "NOMBRE" => n = valor.into(),
+        "CIUDAD" => c = valor.into(),
+        _ => pa = valor.into(),
+    }
+    let texto = format!("# TUS DATOS\r\n\r\nNOMBRE={n}\r\n\r\nCIUDAD={c}\r\n\r\nPAIS={pa}\r\n");
+    std::fs::write(ruta_personales(), texto).map_err(|e| e.to_string())
 }

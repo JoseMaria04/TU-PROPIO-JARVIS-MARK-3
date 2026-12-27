@@ -49,7 +49,7 @@ pub fn limpiar_visual() {
 }
 
 /// Jarvis se minimiza, se oculta o vuelve a mostrarse.
-pub fn pantalla_propia(accion: &str) -> bool {
+pub fn pantalla_propia(accion: &str, numero: i64) -> bool {
     let Some(app) = APP.get() else { return false };
     let Some(w) = app.get_webview_window("main") else { return false };
     match accion {
@@ -61,6 +61,31 @@ pub fn pantalla_propia(accion: &str) -> bool {
             let _ = w.set_focus();
             true
         }
+        "monitor" => {
+            if mover_a_monitor(&w, numero) {
+                let _ = crate::config::guardar_ajuste("monitor", serde_json::json!(numero));
+                true
+            } else {
+                false
+            }
+        }
         _ => false,
     }
+}
+
+/// Lleva la ventana de Jarvis a la pantalla N (de izquierda a derecha, desde 1).
+pub fn mover_a_monitor(w: &tauri::WebviewWindow, numero: i64) -> bool {
+    let Ok(mut lista) = w.available_monitors() else { return false };
+    lista.sort_by_key(|m| (m.position().x, m.position().y));
+    let Some(m) = lista.get((numero - 1).max(0) as usize) else { return false };
+    let completa = w.is_fullscreen().unwrap_or(false);
+    if completa {
+        let _ = w.set_fullscreen(false);
+    }
+    let pos = *m.position();
+    let _ = w.set_position(tauri::PhysicalPosition::new(pos.x + 40, pos.y + 40));
+    if completa {
+        let _ = w.set_fullscreen(true);
+    }
+    true
 }

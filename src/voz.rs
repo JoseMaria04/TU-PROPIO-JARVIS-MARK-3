@@ -16,10 +16,17 @@ static CALLAR: AtomicBool = AtomicBool::new(false);
 pub static HABLANDO: AtomicBool = AtomicBool::new(false);
 static CANAL: OnceLock<Mutex<Sender<(String, Sender<()>)>>> = OnceLock::new();
 static NOMBRE_VOZ: OnceLock<String> = OnceLock::new();
+static VELOCIDAD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
+
+/// Cambia la velocidad de la voz (-10 a 10) para las proximas frases.
+pub fn velocidad(v: i32) {
+    VELOCIDAD.store(v.clamp(-10, 10), Ordering::SeqCst);
+}
 
 const PREFERIDAS: &[&str] = &["pablo", "raul", "jorge", "diego", "male"];
 
-pub fn iniciar(velocidad: i32) {
+pub fn iniciar(vel: i32) {
+    velocidad(vel);
     let (tx, rx) = channel::<(String, Sender<()>)>();
     let (listo_tx, listo_rx) = channel::<String>();
     std::thread::spawn(move || unsafe {
@@ -32,13 +39,14 @@ pub fn iniciar(velocidad: i32) {
             }
         };
         let nombre = elegir_voz(&voz).unwrap_or_else(|| "voz por defecto".into());
-        let _ = voz.SetRate(velocidad);
+
         let _ = voz.SetVolume(100);
         let _ = listo_tx.send(nombre);
 
         for (texto, hecho) in rx {
             let ancho: Vec<u16> = texto.encode_utf16().chain(Some(0)).collect();
             let banderas = (SPF_ASYNC.0 | SPF_PURGEBEFORESPEAK.0 | SPF_IS_NOT_XML.0) as u32;
+            let _ = voz.SetRate(VELOCIDAD.load(Ordering::SeqCst));
             if voz.Speak(PCWSTR(ancho.as_ptr()), banderas, None).is_ok() {
                 loop {
                     if CALLAR.load(Ordering::SeqCst) {

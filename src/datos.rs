@@ -9,6 +9,12 @@ use crate::{config, ui};
 
 pub static VOZ_NOMBRE: Mutex<String> = Mutex::new(String::new());
 pub static VOZ_DETALLE: Mutex<String> = Mutex::new(String::new());
+static PEDIR_CLIMA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// El clima se vuelve a pedir en el proximo segundo (p. ej. si cambio la ciudad).
+pub fn pedir_clima() {
+    PEDIR_CLIMA.store(true, std::sync::atomic::Ordering::SeqCst);
+}
 
 pub fn hilo() {
     let mut sys = System::new();
@@ -79,9 +85,10 @@ pub fn hilo() {
             ],
         );
 
-        if ultimo_clima.map(|t| t.elapsed() > Duration::from_secs(600)).unwrap_or(true) {
+        let forzar = PEDIR_CLIMA.swap(false, std::sync::atomic::Ordering::SeqCst);
+        if forzar || ultimo_clima.map(|t| t.elapsed() > Duration::from_secs(600)).unwrap_or(true) {
             ultimo_clima = Some(Instant::now());
-            let ciudad = config::get().ciudad.split(',').next().unwrap_or("").trim().to_string();
+            let ciudad = config::personales().ciudad_corta();
             std::thread::spawn(move || match crate::acciones::clima::partes("") {
                 Some(p) => {
                     crate::acciones::clima::guardar(&p);

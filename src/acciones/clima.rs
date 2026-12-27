@@ -9,7 +9,7 @@ const VIGENCIA: Duration = Duration::from_secs(600);
 
 fn lugar(ciudad: &str) -> String {
     if ciudad.trim().is_empty() {
-        crate::config::get().lugar()
+        crate::config::personales().lugar()
     } else {
         ciudad.trim().to_string()
     }
@@ -71,10 +71,9 @@ pub fn mostrar(ciudad: &str) -> String {
 
 /// Lo guarda el hilo de datos de la aplicacion (para el contexto del cerebro).
 pub fn guardar(p: &[String]) {
-    let c = crate::config::get();
     let texto = format!(
         "Clima en {}: {}, {}, sensación {}, humedad {}.",
-        c.ciudad, p[1], p[0], p[5], p[2]
+        crate::config::personales().ciudad_corta(), p[1], p[0], p[5], p[2]
     );
     *CACHE.lock().unwrap() = Some((Instant::now(), texto));
 }

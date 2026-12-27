@@ -56,8 +56,19 @@ pub fn escuchar_pantalla() -> u16 {
                     crate::ui::mostrar_visual(v["tipo"].as_str().unwrap_or(""), v["datos"].clone());
                     "ok"
                 }
+                "recargar_clima" => {
+                    crate::datos::pedir_clima();
+                    "ok"
+                }
+                "velocidad" => {
+                    crate::voz::velocidad(v["valor"].as_i64().unwrap_or(1) as i32);
+                    "ok"
+                }
                 "pantalla" => {
-                    if crate::ui::pantalla_propia(v["accion"].as_str().unwrap_or("")) {
+                    if crate::ui::pantalla_propia(
+                        v["accion"].as_str().unwrap_or(""),
+                        v["numero"].as_i64().unwrap_or(0),
+                    ) {
                         "ok"
                     } else {
                         "error"

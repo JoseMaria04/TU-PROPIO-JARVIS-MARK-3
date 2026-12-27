@@ -3,8 +3,13 @@
 //! Fase 1: programas, paginas, busquedas, musica, multimedia, hora, clima y
 //! la propia pantalla de Jarvis.
 
+pub mod agenda;
+pub mod archivos;
 pub mod clima;
+pub mod memoria;
 pub mod programas;
+pub mod teclado;
+pub mod ventanas;
 pub mod web;
 
 use serde_json::{json, Value};
@@ -67,10 +72,107 @@ pub fn catalogo() -> Value {
             json!({ "titulo": texto("Titulo corto"), "contenido": texto("Texto o cifra") }),
             &["titulo", "contenido"]),
         herramienta("pantalla_jarvis",
-            "Minimiza, oculta o vuelve a mostrar la PROPIA pantalla de Jarvis (cuando el \
-             señor le dice 'minimizate', 'ocultate', 'muestrate').",
-            json!({ "accion": { "type": "string", "enum": ["minimizar", "ocultar", "mostrar"] } }),
+            "Controla la PROPIA pantalla de Jarvis: minimizar, ocultar, mostrar, o moverse a \
+             otro monitor ('ponte en la pantalla tres' -> accion monitor, numero 3; se cuentan \
+             de izquierda a derecha desde 1). Al moverse, la recuerda para la proxima vez.",
+            json!({ "accion": { "type": "string", "enum": ["minimizar", "ocultar", "mostrar", "monitor"] },
+                    "numero": { "type": "integer", "description": "Pantalla, para accion monitor" } }),
             &["accion"]),
+        herramienta("control_ventana",
+            "Minimiza, maximiza, restaura, trae al frente, CIERRA o mueve de pantalla una \
+             ventana de Windows. 'objetivo' es el nombre de la app o parte del titulo de la \
+             ventana ('chrome', 'github', 'word', 'la calculadora'). Vacio o 'esto' = la ventana \
+             de delante; 'todo' con minimizar = mostrar el escritorio. 'todas' = true para \
+             aplicarlo a todas las ventanas que coincidan. El cierre es el normal de Windows.",
+            json!({ "accion": { "type": "string",
+                        "enum": ["minimizar", "maximizar", "restaurar", "enfocar", "cerrar", "mover"] },
+                    "objetivo": texto("App o titulo de la ventana; vacio = la de delante"),
+                    "todas": { "type": "boolean", "description": "Todas las que coincidan" },
+                    "monitor": { "type": "integer", "description": "Pantalla destino para mover (desde 1, de izquierda a derecha)" } }),
+            &["accion"]),
+        herramienta("cerrar_programa",
+            "Cierra un programa ENTERO (todas sus ventanas): 'cierra spotify', 'cierra el \
+             navegador'. Con forzar = true lo termina aunque no responda (se pierde lo no \
+             guardado: usalo solo si el señor insiste o si el cierre normal no funciono).",
+            json!({ "nombre": texto("Programa a cerrar"),
+                    "forzar": { "type": "boolean", "description": "Terminarlo a la fuerza" } }),
+            &["nombre"]),
+        herramienta("minimizar_todo",
+            "Minimiza TODAS las ventanas y deja el escritorio a la vista.", json!({}), &[]),
+        herramienta("listar_ventanas",
+            "Dice que ventanas o programas estan abiertos ahora mismo.", json!({}), &[]),
+        herramienta("escribir_texto",
+            "Escribe texto con el teclado, como si lo tecleara el señor. Si va en un programa \
+             concreto, pasa 'ventana' para enfocarlo antes de escribir.",
+            json!({ "texto": texto("Lo que hay que escribir"),
+                    "ventana": texto("App o ventana donde escribir; opcional") }),
+            &["texto"]),
+        herramienta("pulsar_teclas",
+            "Pulsa una tecla o combinacion en la ventana de trabajo: 'enter', 'ctrl+c', \
+             'ctrl+v', 'ctrl+z', 'ctrl+s', 'alt+tab', 'alt+f4', 'win+d', 'flecha abajo', 'supr', \
+             'f5'. Avisa antes si puede cerrar o borrar algo.",
+            json!({ "teclas": texto("La tecla o combinacion, ej. 'ctrl+c'") }), &["teclas"]),
+        herramienta("mouse",
+            "Maneja el raton: 'clic', 'doble clic', 'clic derecho', 'clic central', 'scroll \
+             arriba', 'scroll abajo', 'mover'. Opcional x,y para llevar el puntero antes.",
+            json!({ "accion": texto("Que hacer con el raton"),
+                    "x": { "type": "integer" }, "y": { "type": "integer" } }),
+            &["accion"]),
+        herramienta("buscar_archivo",
+            "Busca archivos del señor por nombre (Escritorio, Documentos, Descargas, Imagenes, \
+             Videos, Musica) y devuelve las rutas encontradas.",
+            json!({ "nombre": texto("Palabras del nombre del archivo") }), &["nombre"]),
+        herramienta("abrir_archivo",
+            "Busca un archivo del señor y lo ABRE con su programa (Word, PDF, imagen, video...).",
+            json!({ "nombre": texto("Palabras del nombre, o la ruta completa") }), &["nombre"]),
+        herramienta("abrir_carpeta",
+            "Abre una carpeta: escritorio, descargas, documentos, imagenes, videos, musica o \
+             cualquier carpeta del señor por su nombre.",
+            json!({ "nombre": texto("Nombre de la carpeta") }), &["nombre"]),
+        herramienta("recordar",
+            "Guarda un dato del señor en la memoria PERMANENTE (sobrevive a los reinicios). \
+             Redactalo completo y claro.",
+            json!({ "dato": texto("El dato a recordar, redactado completo") }), &["dato"]),
+        herramienta("olvidar",
+            "Borra de la memoria permanente los datos que contengan el texto indicado.",
+            json!({ "busqueda": texto("Palabra o frase a buscar entre los datos guardados") }),
+            &["busqueda"]),
+        herramienta("agendar_tarea",
+            "Agenda una tarea del señor. Convierte 'mañana' o 'el viernes' a fecha AAAA-MM-DD \
+             con la fecha actual de DATOS DE AHORA. Con hora, Jarvis lo recordara por voz.",
+            json!({ "texto": texto("Que hay que hacer"),
+                    "fecha": texto("AAAA-MM-DD, opcional"),
+                    "hora": texto("HH:MM en 24h, opcional") }),
+            &["texto"]),
+        herramienta("ver_agenda", "Lista las tareas y habitos pendientes.",
+            json!({ "filtro": { "type": "string", "enum": ["hoy", "manana", "semana", "todo"] } }), &[]),
+        herramienta("completar_tarea", "Marca una tarea como hecha (buscandola por su texto).",
+            json!({ "busqueda": texto("Parte del texto de la tarea") }), &["busqueda"]),
+        herramienta("eliminar_tarea", "Borra una tarea pendiente (buscandola por su texto).",
+            json!({ "busqueda": texto("Parte del texto de la tarea") }), &["busqueda"]),
+        herramienta("crear_habito",
+            "Crea un habito DIARIO del señor. Con hora, Jarvis se lo recuerda cada dia hasta que \
+             lo cumpla.",
+            json!({ "texto": texto("El habito"), "hora": texto("HH:MM, opcional") }), &["texto"]),
+        herramienta("marcar_habito", "Marca un habito como cumplido HOY y devuelve la racha.",
+            json!({ "busqueda": texto("Parte del texto del habito") }), &["busqueda"]),
+        herramienta("eliminar_habito", "Borra un habito por su texto.",
+            json!({ "busqueda": texto("Parte del texto del habito") }), &["busqueda"]),
+        herramienta("cambiar_mis_datos",
+            "Cambia el nombre del señor, su ciudad o su pais (los usa el clima y el trato). \
+             Para la ciudad, mejor 'Pueblo,Provincia' (ej. 'Pedrera,Sevilla').",
+            json!({ "campo": { "type": "string", "enum": ["nombre", "ciudad", "pais"] },
+                    "valor": texto("El dato nuevo") }),
+            &["campo", "valor"]),
+        herramienta("cambiar_ajuste",
+            "Cambia un ajuste de Jarvis: velocidad_voz (-10 a 10, se aplica al momento), \
+             conversacion_seg (segundos que sigue escuchando sin decir Jarvis), modelo \
+             ('haiku' rapido, 'sonnet' mas listo), pantalla_completa (true/false), interrupcion \
+             (true/false). Los tres ultimos se aplican al volver a abrir Jarvis.",
+            json!({ "ajuste": { "type": "string",
+                        "enum": ["velocidad_voz", "conversacion_seg", "modelo", "pantalla_completa", "interrupcion"] },
+                    "valor": texto("Valor nuevo") }),
+            &["ajuste", "valor"]),
     ])
 }
 
@@ -98,18 +200,92 @@ pub fn ejecutar(nombre: &str, a: &Value) -> String {
         }
         "pantalla_jarvis" => {
             let accion = s("accion");
-            if !crate::mcp::a_pantalla(json!({"orden": "pantalla", "accion": accion})) {
+            let numero = a["numero"].as_i64().unwrap_or(0);
+            if accion == "monitor" {
+                let total = ventanas::monitores().len() as i64;
+                if numero < 1 || numero > total {
+                    return format!("Tiene {total} pantallas, señor: dígame un número del 1 al {total}.");
+                }
+            }
+            if !crate::mcp::a_pantalla(json!({"orden": "pantalla", "accion": accion, "numero": numero})) {
                 return "No pude cambiar mi pantalla.".into();
             }
             match accion.as_str() {
-                "minimizar" => "Me minimizo, señor. Sigo escuchándole.",
-                "ocultar" => "Me quito de la vista. Aquí sigo, atento a su voz.",
-                _ => "Aquí estoy, señor.",
+                "minimizar" => "Me minimizo, señor. Sigo escuchándole.".into(),
+                "ocultar" => "Me quito de la vista. Aquí sigo, atento a su voz.".into(),
+                "monitor" => format!("Ya estoy en la pantalla {numero}, y ahí me abriré la próxima vez."),
+                _ => "Aquí estoy, señor.".into(),
             }
-            .into()
         }
+        "control_ventana" => ventanas::control(
+            &s("accion"),
+            &s("objetivo"),
+            a["todas"].as_bool().unwrap_or(false),
+            a["monitor"].as_i64(),
+        ),
+        "cerrar_programa" => ventanas::cerrar_programa(&s("nombre"), a["forzar"].as_bool().unwrap_or(false)),
+        "minimizar_todo" => ventanas::minimizar_todo(),
+        "listar_ventanas" => ventanas::listar(),
+        "escribir_texto" => teclado::escribir(a["texto"].as_str().unwrap_or(""), &s("ventana")),
+        "pulsar_teclas" => teclado::pulsar(&s("teclas")),
+        "mouse" => teclado::mouse(&s("accion"), a["x"].as_i64(), a["y"].as_i64()),
+        "buscar_archivo" => archivos::buscar_archivo(&s("nombre")),
+        "abrir_archivo" => archivos::abrir_archivo(&s("nombre")),
+        "abrir_carpeta" => archivos::abrir_carpeta(&s("nombre")),
+        "recordar" => memoria::recordar(&s("dato")),
+        "olvidar" => memoria::olvidar(&s("busqueda")),
+        "agendar_tarea" => agenda::agendar(&s("texto"), &s("fecha"), &s("hora")),
+        "ver_agenda" => agenda::ver(&s("filtro")),
+        "completar_tarea" => agenda::completar(&s("busqueda")),
+        "eliminar_tarea" => agenda::eliminar(&s("busqueda")),
+        "crear_habito" => agenda::crear_habito(&s("texto"), &s("hora")),
+        "marcar_habito" => agenda::marcar_habito(&s("busqueda")),
+        "eliminar_habito" => agenda::eliminar_habito(&s("busqueda")),
+        "cambiar_mis_datos" => {
+            let (campo, valor) = (s("campo"), s("valor"));
+            match crate::config::cambiar_personal(&campo, &valor) {
+                Ok(()) => {
+                    crate::mcp::a_pantalla(json!({"orden": "recargar_clima"}));
+                    format!("Guardado: su {campo} ahora es {valor}.")
+                }
+                Err(e) => format!("No pude guardarlo: {e}"),
+            }
+        }
+        "cambiar_ajuste" => cambiar_ajuste(&s("ajuste"), &s("valor")),
         otro => format!("No conozco la herramienta '{otro}'."),
     }
+}
+
+fn cambiar_ajuste(ajuste: &str, valor: &str) -> String {
+    let v = valor.trim().to_lowercase();
+    let json_valor = match ajuste {
+        "velocidad_voz" => match v.parse::<i64>() {
+            Ok(n) => json!(n.clamp(-10, 10)),
+            Err(_) => return "La velocidad va de -10 a 10.".into(),
+        },
+        "conversacion_seg" => match v.parse::<u64>() {
+            Ok(n) => json!(n),
+            Err(_) => return "Dígame los segundos con un número.".into(),
+        },
+        "pantalla_completa" | "interrupcion" => {
+            json!(matches!(v.as_str(), "true" | "si" | "sí" | "1" | "activar" | "activado"))
+        }
+        "modelo" => {
+            if !["haiku", "sonnet", "opus"].contains(&v.as_str()) {
+                return "Los modelos son haiku, sonnet u opus.".into();
+            }
+            json!(v)
+        }
+        otro => return format!("No conozco el ajuste '{otro}'."),
+    };
+    if let Err(e) = crate::config::guardar_ajuste(ajuste, json_valor.clone()) {
+        return format!("No pude guardarlo: {e}");
+    }
+    if ajuste == "velocidad_voz" {
+        crate::mcp::a_pantalla(json!({"orden": "velocidad", "valor": json_valor}));
+        return format!("Velocidad de voz: {json_valor}.");
+    }
+    format!("Guardado {ajuste} = {json_valor}. Se aplicará la próxima vez que me abra.")
 }
 
 fn multimedia(accion: &str) -> String {

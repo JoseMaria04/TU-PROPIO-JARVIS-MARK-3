@@ -101,6 +101,8 @@ fn ventana_aparte(url: &str) -> bool {
         if std::path::Path::new(&ruta).exists()
             && std::process::Command::new(&ruta)
                 .args(["--new-window", &format!("--app={url}")])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
                 .spawn()
                 .is_ok()
         {
