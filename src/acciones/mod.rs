@@ -6,10 +6,13 @@
 pub mod agenda;
 pub mod archivos;
 pub mod clima;
+pub mod mapa;
 pub mod memoria;
 pub mod programas;
 pub mod teclado;
 pub mod ventanas;
+pub mod visual;
+pub mod vista;
 pub mod web;
 
 use serde_json::{json, Value};
@@ -67,6 +70,50 @@ pub fn catalogo() -> Value {
             "Muestra el panel del clima en la pantalla de Jarvis. Usalo siempre que se hable \
              del tiempo.",
             json!({ "ciudad": texto("Ciudad; opcional") }), &[]),
+        herramienta("mostrar_imagen",
+            "Muestra UNA imagen en la pantalla de Jarvis para ilustrar lo que dices: una \
+             persona, un lugar, un animal, un objeto. Si hacen falta varias, mostrar_galeria.",
+            json!({ "consulta": texto("Que imagen buscar") }), &["consulta"]),
+        herramienta("mostrar_galeria",
+            "Muestra VARIAS imagenes del tema, que van apareciendo mientras hablas. Manda entre \
+             3 y 5 terminos DISTINTOS y ESPECIFICOS que cubran angulos del tema, alguno en \
+             ingles (el catalogo es mayor). Ej. para una persona: ['Fernando Alonso piloto', \
+             'Fernando Alonso Aston Martin', 'Fernando Alonso 2005 Renault'].",
+            json!({ "consultas": { "type": "array", "items": { "type": "string" } },
+                    "titulo": texto("Titulo del panel; opcional") }),
+            &["consultas"]),
+        herramienta("mostrar_tarjetas",
+            "Muestra una cuadricula de tarjetas con titulo y texto corto. LA MEJOR OPCION para \
+             listas, ejemplos, consejos, pasos o tipos de algo. Por voz di solo lo esencial.",
+            json!({ "titulo": texto("Titulo del panel"),
+                    "tarjetas": texto("Una por linea: 'ENCABEZADO | texto'. Maximo 8.") }),
+            &["titulo", "tarjetas"]),
+        herramienta("mostrar_video",
+            "Reproduce un video de YouTube DENTRO de la pantalla de Jarvis (si el señor pide ver \
+             un video aqui). Para musica normal usa poner_musica.",
+            json!({ "busqueda": texto("Que video buscar") }), &["busqueda"]),
+        herramienta("mostrar_mapa",
+            "Muestra un MAPA DE RELIEVE 3D del lugar, girando, con etiquetas de los sitios \
+             cercanos. Usalo cuando hablen de una ciudad, region, pais o montaña; puede ir junto \
+             a una galeria.",
+            json!({ "lugar": texto("Ciudad, pais o lugar geografico") }), &["lugar"]),
+        herramienta("abrir_widget",
+            "Abre un panel de la pantalla de Jarvis: 'visor', 'conversacion', 'clima', 'musica' \
+             o 'todos'.",
+            json!({ "nombre": texto("visor, conversacion, clima, musica o todos") }), &["nombre"]),
+        herramienta("cerrar_widget",
+            "Cierra un panel de la pantalla de Jarvis. 'todos' deja la pantalla limpia.",
+            json!({ "nombre": texto("visor, conversacion, clima, musica o todos") }), &["nombre"]),
+        herramienta("mirar_pantalla",
+            "Captura la pantalla del señor y TE LA MUESTRA para que la veas: 'que ves', 'lee \
+             esto', 'que error es este', 'mira mi pantalla'. Sin numero, mira la pantalla donde \
+             esta la ventana con la que trabaja; con numero, esa pantalla (desde 1, de izquierda \
+             a derecha).",
+            json!({ "numero": { "type": "integer", "description": "Pantalla; opcional" } }), &[]),
+        herramienta("mirar_camara",
+            "Toma una foto con la camara y TE LA MUESTRA: 'mira por la camara', 'que tengo en la \
+             mano'. 'indice' elige la camara si hay varias (0 = la primera).",
+            json!({ "indice": { "type": "integer", "description": "Numero de camara; 0 por defecto" } }), &[]),
         herramienta("mostrar_datos",
             "Muestra un panel con un texto o una cifra en la pantalla de Jarvis.",
             json!({ "titulo": texto("Titulo corto"), "contenido": texto("Texto o cifra") }),
@@ -176,6 +223,15 @@ pub fn catalogo() -> Value {
     ])
 }
 
+/// Lo que se le devuelve a Claude: texto, o imagen + texto para los ojos.
+pub fn contenido(nombre: &str, a: &Value) -> Value {
+    match nombre {
+        "mirar_pantalla" => vista::mirar_pantalla(a["numero"].as_i64().unwrap_or(0)),
+        "mirar_camara" => vista::mirar_camara(a["indice"].as_i64().unwrap_or(0)),
+        _ => json!([{ "type": "text", "text": ejecutar(nombre, a) }]),
+    }
+}
+
 pub fn ejecutar(nombre: &str, a: &Value) -> String {
     let s = |k: &str| a[k].as_str().unwrap_or("").trim().to_string();
     match nombre {
@@ -252,6 +308,20 @@ pub fn ejecutar(nombre: &str, a: &Value) -> String {
             }
         }
         "cambiar_ajuste" => cambiar_ajuste(&s("ajuste"), &s("valor")),
+        "mostrar_imagen" => visual::mostrar_imagen(&s("consulta")),
+        "mostrar_galeria" => {
+            let consultas: Vec<String> = match &a["consultas"] {
+                Value::Array(l) => l.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+                Value::String(t) => t.split(',').map(|x| x.trim().to_string()).collect(),
+                _ => vec![],
+            };
+            visual::mostrar_galeria(consultas, &s("titulo"))
+        }
+        "mostrar_tarjetas" => visual::mostrar_tarjetas(&s("titulo"), &a["tarjetas"]),
+        "mostrar_video" => visual::mostrar_video(&s("busqueda")),
+        "mostrar_mapa" => mapa::mostrar(&s("lugar")),
+        "abrir_widget" => visual::abrir_widget(&s("nombre")),
+        "cerrar_widget" => visual::cerrar_widget(&s("nombre")),
         otro => format!("No conozco la herramienta '{otro}'."),
     }
 }

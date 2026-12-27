@@ -21,6 +21,9 @@ unicode-normalization = "0.1"
 urlencoding = "2"
 winreg = "0.52"
 rand = "0.8"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+nokhwa = { version = "0.10", features = ["input-msmf"] }
 
 [dependencies.windows]
 version = "0.58"

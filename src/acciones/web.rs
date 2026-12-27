@@ -65,7 +65,7 @@ pub fn abrir_pagina(sitio: &str) -> String {
 }
 
 /// Primer video de YouTube para la busqueda: (id, titulo).
-fn primer_video(consulta: &str) -> Option<(String, String)> {
+pub fn primer_video(consulta: &str) -> Option<(String, String)> {
     let html = cliente()
         .get(format!(
             "https://www.youtube.com/results?search_query={}",

@@ -64,6 +64,10 @@ fn abrir(que: String) -> bool {
 }
 
 fn main() {
+    if std::env::args().any(|a| a == "--camaras") {
+        println!("{:?}", acciones::vista::camaras());
+        return;
+    }
     if std::env::args().any(|a| a == "--mcp") {
         mcp::servir();
         return;

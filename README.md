@@ -37,8 +37,8 @@ Hecho: programas y juegos, páginas, búsquedas, música, volumen, hora, clima,
 su propia pantalla (también moverse de monitor), ventanas (cerrar, minimizar,
 mover…), cerrar programas, teclado y ratón, archivos y carpetas, agenda con
 recordatorios, hábitos, memoria permanente y cambiar tus datos y ajustes.
-Pendiente (fase 3): imágenes, galerías, mapas, mirar la pantalla y la cámara
-(siguen en los `.py`).
+Fase 3: imágenes, galerías, tarjetas, vídeos y mapa de relieve 3D en su
+pantalla; mirar tu pantalla y la cámara (Claude ve la imagen).
 
 ---
 

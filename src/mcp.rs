@@ -24,8 +24,7 @@ pub fn servir() {
             "tools/call" => {
                 let nombre = msg["params"]["name"].as_str().unwrap_or("");
                 let args = msg["params"]["arguments"].clone();
-                let texto = crate::acciones::ejecutar(nombre, &args);
-                json!({ "content": [{ "type": "text", "text": texto }] })
+                json!({ "content": crate::acciones::contenido(nombre, &args) })
             }
             "ping" => json!({}),
             _ => {
