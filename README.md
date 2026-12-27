@@ -1,3 +1,46 @@
+# 🤖 JARVIS MARK 3 — versión en Rust
+
+Este fork pasa MARK 3 a **Rust** para que arranque y responda más rápido, y
+usa **tu suscripción de Claude** (a través de Claude Code) en vez de una clave
+de pago por uso. La pantalla es la misma de MARK 3 (`web/mark1.html`).
+
+## Qué necesitas
+
+- Windows 10/11.
+- [Claude Code](https://claude.com/claude-code) instalado y con la sesión
+  iniciada (`claude` en una terminal, una sola vez).
+- Para compilar: Rust (`cargo build --release`).
+
+## Usarlo
+
+1. Escribe tu ciudad en `PEGA AQUI TUS CLAVES/3 - TUS DATOS.txt`.
+2. Abre `target/release/jarvis.exe`.
+3. Di **«Jarvis, …»** o **«Mark tres, …»**, da dos palmadas, o pulsa la barra
+   espaciadora para hablarle sin decir su nombre. **Escape** o «adiós» lo cierran.
+
+Los ajustes (modelo de Claude, micrófono, pantalla completa, velocidad de la
+voz…) están en `datos/ajustes.json`, que se crea al primer arranque. Lo que
+pasa queda registrado en `datos/jarvis.log`.
+
+## Cómo está hecho
+
+| Archivo | Qué hace |
+|---------|----------|
+| `src/main.rs` | Ventana y bucle principal |
+| `src/oido.rs` | Micrófono, reconocimiento de Google, palmadas e interrupción |
+| `src/voz.rs` | Voz de Windows |
+| `src/cerebro.rs` | Claude Code con tu suscripción, en un proceso siempre abierto |
+| `src/mcp.rs` | Servidor de herramientas para Claude (`jarvis.exe --mcp`) |
+| `src/acciones/` | Los poderes: programas, páginas, búsquedas, música, clima… |
+
+Fase 1 hecha: programas y juegos, páginas, búsquedas, música, volumen, hora,
+clima y su propia pantalla. Pendiente: ventanas, teclado y ratón, archivos,
+agenda, memoria, imágenes, mapas, pantalla y cámara (siguen en los `.py`).
+
+---
+
+## Versión original en Python
+
 # 🤖 JARVIS — Asistente personal por voz
 
 Un asistente estilo Iron Man: te escucha, piensa con IA y te responde con voz.

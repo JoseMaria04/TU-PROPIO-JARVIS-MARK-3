@@ -81,7 +81,7 @@ pub fn hilo() {
 
         if ultimo_clima.map(|t| t.elapsed() > Duration::from_secs(600)).unwrap_or(true) {
             ultimo_clima = Some(Instant::now());
-            let ciudad = config::get().ciudad.clone();
+            let ciudad = config::get().ciudad.split(',').next().unwrap_or("").trim().to_string();
             std::thread::spawn(move || match crate::acciones::clima::partes("") {
                 Some(p) => {
                     crate::acciones::clima::guardar(&p);

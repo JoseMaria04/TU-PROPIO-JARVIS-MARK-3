@@ -22,6 +22,8 @@ pub struct Ajustes {
     pub pantalla_completa: bool,
     /// Se puede cortar a Jarvis hablando por encima.
     pub interrupcion: bool,
+    /// Parte del nombre del microfono a usar ("" = el predeterminado de Windows).
+    pub microfono: String,
 }
 
 impl Default for Ajustes {
@@ -33,6 +35,7 @@ impl Default for Ajustes {
             velocidad_voz: 1,
             pantalla_completa: true,
             interrupcion: true,
+            microfono: "Wave:3".into(),
         }
     }
 }

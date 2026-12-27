@@ -33,12 +33,23 @@ pub enum Escucha {
 }
 
 /// Abre el microfono por defecto de Windows y lo deja grabando en un hilo.
-pub fn iniciar() -> Result<String, String> {
+pub fn iniciar(preferido: &str) -> Result<String, String> {
+    let preferido = preferido.to_lowercase();
     let (tx, rx) = channel::<Vec<i16>>();
     let (listo_tx, listo_rx) = channel::<Result<String, String>>();
     std::thread::spawn(move || {
         let host = cpal::default_host();
-        let Some(disp) = host.default_input_device() else {
+        let buscado = (!preferido.is_empty())
+            .then(|| {
+                host.input_devices().ok()?.find(|d| {
+                    d.name().map(|n| n.to_lowercase().contains(&preferido)).unwrap_or(false)
+                })
+            })
+            .flatten();
+        if buscado.is_none() && !preferido.is_empty() {
+            log(&format!("MICROFONO: no encuentro '{preferido}', uso el predeterminado"));
+        }
+        let Some(disp) = buscado.or_else(|| host.default_input_device()) else {
             let _ = listo_tx.send(Err("no hay microfono".into()));
             return;
         };

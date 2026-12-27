@@ -160,7 +160,7 @@ fn hilo_jarvis(puerto: u16) {
     });
 
     voz::iniciar(cfg.ajustes.velocidad_voz);
-    let micro = match oido::iniciar() {
+    let micro = match oido::iniciar(&cfg.ajustes.microfono) {
         Ok(m) => m,
         Err(e) => {
             ui::log("sys", &format!("Error al abrir el micrófono: {e}"));
