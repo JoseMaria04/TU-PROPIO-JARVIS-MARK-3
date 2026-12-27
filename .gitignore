@@ -20,3 +20,8 @@ web/index.html
 web/index_anterior.html
 web/mark1_holograma.html
 web/mark1_reactor.html
+
+# Rust
+/target/
+/datos/
+/gen/
