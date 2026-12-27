@@ -33,9 +33,12 @@ pasa queda registrado en `datos/jarvis.log`.
 | `src/mcp.rs` | Servidor de herramientas para Claude (`jarvis.exe --mcp`) |
 | `src/acciones/` | Los poderes: programas, páginas, búsquedas, música, clima… |
 
-Fase 1 hecha: programas y juegos, páginas, búsquedas, música, volumen, hora,
-clima y su propia pantalla. Pendiente: ventanas, teclado y ratón, archivos,
-agenda, memoria, imágenes, mapas, pantalla y cámara (siguen en los `.py`).
+Hecho: programas y juegos, páginas, búsquedas, música, volumen, hora, clima,
+su propia pantalla (también moverse de monitor), ventanas (cerrar, minimizar,
+mover…), cerrar programas, teclado y ratón, archivos y carpetas, agenda con
+recordatorios, hábitos, memoria permanente y cambiar tus datos y ajustes.
+Pendiente (fase 3): imágenes, galerías, mapas, mirar la pantalla y la cámara
+(siguen en los `.py`).
 
 ---
 
